@@ -1,0 +1,89 @@
+from flask import Blueprint, request, jsonify
+from Models import User, db
+from werkzeug.security import generate_password_hash, check_password_hash
+import re
+from utilities import validate_email,validate_name,validate_password
+
+
+auth_bp = Blueprint('auth', __name__, url_prefix='/api/auth')
+
+@auth_bp.route("/register",methods=["GET","POST"])
+def register():
+    try:
+        data=request.get_json()
+
+        if not data:
+            return jsonify({
+                'success': False,
+                'message': 'No data provided'
+            }), 400
+        
+        fullName = data.get('fullName', '').strip()
+        email = data.get('email', '').strip().lower()
+        password = data.get('password', '')
+        # role = data.get('role', 'User')
+
+        if not fullName or not email or not password:
+            return jsonify({
+                "success":False,
+                "message":"Name, email and password are required..."
+            }),400
+
+
+        if not validate_name(fullName):
+            return jsonify({
+                "success":False,
+                "message":"Name must be between 2 to 50 characters..."
+            }),400
+        
+        if not validate_email(email):
+            return jsonify({
+                "success":False,
+                "message":"Please enter a valid email address..."
+            }),400
+        
+        if not validate_password(password):
+            return jsonify({
+                "success":False,
+                "message":"Password must be between 8 to 15 characters with at least one uppercase, one lowercase and one digit..."
+            }),400
+
+        existing_user = User.query.filter_by(email=email).first()
+        if existing_user:
+            if existing_user.fullName != fullName:
+                return jsonify({
+                "success":False,
+                "message":"User already exists with same email address but different name..."
+                }),409
+            return jsonify({
+                "success":False,
+                "message":"User already exists with same email address..."
+            }),409
+        
+        hashedPassword=generate_password_hash(password)
+
+        newUser = User(
+            fullName=fullName,
+            email=email,
+            password=hashedPassword,
+            role="User",
+            is_active=True
+        )
+
+        # Add to database
+        db.session.add(newUser)
+        db.session.commit()
+
+        return jsonify({
+            'success': True,
+            'message': 'User registered successfully',
+            'user': newUser.to_dict()
+        }), 201
+
+    except Exception as e:
+        db.session.rollback()
+        print(f"The error is : {str(e)}")
+        return jsonify({
+            'success': False,
+            'message': f'An error occurred during registration...'
+        }), 500

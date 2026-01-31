@@ -1,0 +1,18 @@
+# Environment variables (anywhere)
+.env
+
+# Python virtual environment (anywhere)
+venv/
+__pycache__/
+*.pyc
+
+# Node dependencies (anywhere)
+node_modules/
+
+# React build output
+client/build/
+
+# Editor / OS
+.vscode/
+.DS_Store
+Thumbs.db
