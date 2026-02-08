@@ -7,6 +7,7 @@ from utilities import validate_email,validate_name,validate_password
 
 auth_bp = Blueprint('auth', __name__, url_prefix='/api/auth')
 
+# Registration route
 @auth_bp.route("/register",methods=["GET","POST"])
 def register():
     try:
@@ -21,7 +22,6 @@ def register():
         fullName = data.get('fullName', '').strip()
         email = data.get('email', '').strip().lower()
         password = data.get('password', '')
-        # role = data.get('role', 'User')
 
         if not fullName or not email or not password:
             return jsonify({
@@ -85,5 +85,40 @@ def register():
         print(f"The error is : {str(e)}")
         return jsonify({
             'success': False,
-            'message': f'An error occurred during registration...'
+            'message': 'An error occurred during registration...'
         }), 500
+    
+
+# Login Route
+@auth_bp.route("/login",methods=["GET","POST"])
+def login():
+    try:
+        data=request.get_json()
+
+        if not data:
+            return jsonify({"success":False,"message":"No data has been provided..."}),400
+        
+        email = data.get('email', '').strip().lower()
+        password = data.get('password', '')
+
+        if not email or not password:
+            return jsonify({"success":False,"message":"Email and password has not been provided..."}),400
+
+        # Finding user by email
+        existingUser = User.query.filter_by(email=email).first()
+
+        if not existingUser:
+            return jsonify({"success":False,"message":"You have not been registered..."}),400
+        
+        if not existingUser.is_active:
+            return jsonify({"success":False,"message":"Account deactivated!!! Registered user has not been..."}),400
+        
+        if not check_password_hash(existingUser.password,password):
+            return jsonify({"success":False,"message":"Incorrect password..."}),400
+
+
+        return jsonify({"success":True,"message":"User has been logged in successfully..."}),200
+    
+    except Exception as error:
+        print(f"The error is : {str(error)}")
+        return jsonify({"success":False,"message":"An error has occured..."}),500

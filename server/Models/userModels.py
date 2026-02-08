@@ -19,11 +19,34 @@ class User(db.Model):
 
     password = db.Column(db.String(255), nullable=False)
 
-    role = db.Column(db.String(20), nullable=False, default="User")
+    role = db.Column(
+        db.Enum("User", "Admin", name="user_roles"),
+        default="User",
+        nullable=False
+    )
 
-    is_active = db.Column(db.Boolean, default=True)
+    is_active = db.Column(db.Boolean, default=True,index=True)
 
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime(timezone=True),
+        server_default=db.func.now())
+    
+    # class User(db.Model):
+    
+    # __tablename__="Users"
+
+    # id = db.Column(db.String(16), primary_key=True, default=generate_id)
+
+    # fullName=db.Column(db.String(50),nullable=False)
+
+    # email = db.Column(db.String(120), unique=True, nullable=False, index=True)
+
+    # password = db.Column(db.String(255), nullable=False)
+
+    # role = db.Column(db.String(20), nullable=False, default="User")
+
+    # is_active = db.Column(db.Boolean, default=True)
+
+    # created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     def __repr__(self):
         return f"<User {self.fullName} | {self.email} | {self.role}>"
