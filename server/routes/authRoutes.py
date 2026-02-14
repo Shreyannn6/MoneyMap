@@ -1,7 +1,8 @@
 from flask import Blueprint, request, jsonify
-from Models import User, db
+from Models import User
+from Configuration import db
 from werkzeug.security import generate_password_hash, check_password_hash
-import re
+from flask_jwt_extended import create_access_token
 from utilities import validate_email,validate_name,validate_password
 
 
@@ -105,19 +106,29 @@ def login():
             return jsonify({"success":False,"message":"Email and password has not been provided..."}),400
 
         # Finding user by email
-        existingUser = User.query.filter_by(email=email).first()
+        existingUser = User.query.filter_by(email=data["email"]).first()
+
 
         if not existingUser:
-            return jsonify({"success":False,"message":"You have not been registered..."}),400
+            return jsonify({"success":False,"message":"You have not been registered..."}),401
         
         if not existingUser.is_active:
             return jsonify({"success":False,"message":"Account deactivated!!! Registered user has not been..."}),400
         
         if not check_password_hash(existingUser.password,password):
             return jsonify({"success":False,"message":"Incorrect password..."}),400
+        
+        access_token = create_access_token(
+        identity=existingUser.id,
+        additional_claims={"fullName": existingUser.fullName}
+        )
 
 
-        return jsonify({"success":True,"message":"User has been logged in successfully..."}),200
+        return jsonify({
+            "success": True,
+            "message": "User has been logged in successfully...",
+            "access_token": access_token
+        }), 200
     
     except Exception as error:
         print(f"The error is : {str(error)}")

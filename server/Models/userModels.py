@@ -1,8 +1,6 @@
 import secrets
-from flask_sqlalchemy import SQLAlchemy
 from datetime import datetime
-
-db=SQLAlchemy()
+from Configuration import db
 
 def generate_id():
     return secrets.token_urlsafe(12)[:16]
